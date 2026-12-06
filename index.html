@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lembrete Remédio</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--tx:#1b2430;--mut:#667085;--pri:#2563eb;--ok:#16a34a;--no:#dc2626;--bd:#e4e7ec;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1520;--card:#182131;--tx:#e8edf5;--mut:#98a2b3;--pri:#60a5fa;--bd:#2a3547;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif;max-width:520px;margin-inline:auto;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
+h1{font-size:20px;margin:4px 0 12px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1;padding:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font-size:15px}
+.tabs button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:12px}
+.big{font-size:40px;font-weight:700;text-align:center;margin:4px 0}
+.mut{color:var(--mut);font-size:14px;text-align:center}
+.btn{width:100%;padding:14px;border:0;border-radius:12px;font-size:17px;font-weight:600;color:#fff;background:var(--pri);margin-top:10px}
+.ok{background:var(--ok)}.no{background:var(--no)}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+input,select{width:100%;padding:12px;font-size:18px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)}
+.row{display:flex;gap:8px}
+.tbl{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--bd);text-align:left}
+.s-sim{color:var(--ok);font-weight:600}.s-nao{color:var(--no);font-weight:600}
+#ov{position:fixed;inset:0;background:rgba(20,30,50,.97);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:24px;z-index:9;text-align:center}
+#ov[hidden],#ban[hidden]{display:none}
+#ov h2{font-size:30px}
+#ban{background:#fef3c7;color:#78350f;border-radius:10px;padding:10px;font-size:14px;margin-bottom:12px}
+.hid{display:none}
+</style></head><body>
+<h1>💊 Lembrete Remédio</h1>
+<div id="ban" hidden>Você está no navegador: o alarme só funciona no APK instalado.</div>
+<div class="tabs"><button data-t="hoje" class="on">Hoje</button><button data-t="hora">Horário</button><button data-t="rel">Relatório</button></div>
+
+<section id="hoje">
+  <div class="card"><div class="mut">Alarme diário às</div><div class="big" id="hTxt"></div>
+    <div class="big" id="stat" style="font-size:22px;margin-top:10px"></div></div>
+  <button class="btn ok" id="manual">Já tomei agora ✅</button>
+</section>
+
+<section id="hora" class="hid">
+  <div class="card">
+    <label for="tm">Horário da medicação</label><input type="time" id="tm">
+    <label for="rt">Se eu não confirmar, tocar de novo a cada</label>
+    <select id="rt"><option value="1">1 minuto</option><option value="2">2 minutos</option><option value="5">5 minutos</option><option value="10">10 minutos</option><option value="15">15 minutos</option></select>
+    <button class="btn" id="saveT">Salvar horário</button>
+  </div>
+</section>
+
+<section id="rel" class="hid">
+  <div class="card">
+    <div class="row"><div style="flex:1"><label for="d1">De</label><input type="date" id="d1"></div><div style="flex:1"><label for="d2">Até</label><input type="date" id="d2"></div></div>
+    <button class="btn" id="go">Ver relatório</button>
+  </div>
+  <div class="card"><div id="sum" class="mut"></div><div class="tbl"><table id="tb"></table></div></div>
+</section>
+
+<div id="ov" hidden><h2>💊 Hora do remédio!</h2><p>Você já tomou a medicação?</p>
+  <button class="btn ok" id="yes">Sim, tomei ✅</button>
+  <button class="btn no" id="nao">Não tomei ❌</button></div>
+
+<script>
+const $=s=>document.querySelector(s);
+let S={time:"08:00",retry:5,log:[],snoozeUntil:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem("med")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("med",JSON.stringify(S))}catch(e){}};
+const pad=n=>String(n).padStart(2,"0");
+const dstr=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=()=>dstr(new Date());
+const hm=()=>{const d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes())};
+const taken=(k)=>S.log.find(l=>l.d===(k||today())&&l.s==="sim");
+const native=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+const LN=native&&Capacitor.Plugins?Capacitor.Plugins.LocalNotifications:null;
+
+async function setup(){
+  if(!LN){$("#ban").hidden=false;return}
+  try{
+    await LN.requestPermissions();
+    try{const e=await LN.checkExactNotificationSetting();if(e.exact_alarm!=="granted")await LN.changeExactNotificationSetting()}catch(e){}
+    await LN.registerActionTypes({types:[{id:"MED",actions:[{id:"sim",title:"Sim, tomei"},{id:"nao",title:"Não tomei"}]}]});
+    LN.addListener("localNotificationActionPerformed",async e=>{
+      const key=(e.notification&&e.notification.extra&&e.notification.extra.d)||today();
+      if(e.actionId==="sim")await confirmDose(true,key);
+      else if(e.actionId==="nao")await confirmDose(false,key);
+      else check();
+    });
+  }catch(e){}
+}
+async function schedule(){
+  if(!LN)return;
+  try{
+    const p=await LN.getPending();
+    if(p.notifications.length)await LN.cancel({notifications:p.notifications.map(n=>({id:n.id}))});
+    const [h,m]=S.time.split(":").map(Number),reps=Math.min(60,Math.round(90/S.retry)),list=[],now=Date.now();
+    for(let d=0;d<3;d++){
+      const day=new Date();day.setDate(day.getDate()+d);day.setHours(h,m,0,0);
+      const key=dstr(day);
+      if(taken(key))continue;
+      const base=+key.replace(/-/g,"")*100;
+      for(let k=0;k<reps;k++){
+        const at=new Date(day.getTime()+k*S.retry*60000);
+        if(at.getTime()<=now)continue;
+        list.push({id:base+k,title:"💊 Hora do remédio",body:"Você já tomou? Responda Sim ou Não.",schedule:{at,allowWhileIdle:true},channelId:"med_alarme",actionTypeId:"MED",extra:{d:key}});
+      }
+    }
+    if(list.length)await LN.schedule({notifications:list});
+  }catch(e){}
+}
+async function confirmDose(ok,key){
+  S.log.push({d:key||today(),t:hm(),s:ok?"sim":"nao"});
+  S.snoozeUntil=ok?0:Date.now()+S.retry*60000;
+  save();$("#ov").hidden=true;render();report();await schedule();
+}
+function check(){
+  if(taken()||hm()<S.time||Date.now()<S.snoozeUntil)return;
+  $("#ov").hidden=false;
+}
+$("#yes").onclick=()=>confirmDose(true);
+$("#nao").onclick=()=>confirmDose(false);
+$("#manual").onclick=()=>confirmDose(true);
+$("#saveT").onclick=async()=>{S.time=$("#tm").value||"08:00";S.retry=+$("#rt").value;S.snoozeUntil=0;save();render();await schedule();show("hoje")};
+
+function render(){
+  $("#hTxt").textContent=S.time;$("#tm").value=S.time;$("#rt").value=S.retry;
+  const t=taken();
+  $("#stat").innerHTML=t?'<span class="s-sim">Tomou hoje às '+t.t+' ✅</span>':(hm()>=S.time?'<span class="s-nao">Ainda não confirmado</span>':'<span class="mut">Aguardando o horário</span>');
+}
+function show(id){
+  ["hoje","hora","rel"].forEach(x=>$("#"+x).classList.toggle("hid",x!==id));
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===id));
+}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>show(b.dataset.t));
+
+function report(){
+  const a=$("#d1").value,b=$("#d2").value;if(!a||!b)return;
+  let d=new Date(a+"T00:00:00"),end=new Date(b+"T00:00:00"),rows="",ok=0,tot=0;
+  while(d<=end){
+    const k=dstr(d);if(k>today())break;
+    const sim=S.log.find(l=>l.d===k&&l.s==="sim"),nao=S.log.filter(l=>l.d===k&&l.s==="nao").length;
+    tot++;if(sim)ok++;
+    rows+="<tr><td>"+k.split("-").reverse().join("/")+"</td><td class='"+(sim?"s-sim":"s-nao")+"'>"+(sim?"Tomou":"Não confirmado")+"</td><td>"+(sim?sim.t:"—")+(nao?" <span class='mut'>("+nao+"× não)</span>":"")+"</td></tr>";
+    d.setDate(d.getDate()+1);
+  }
+  $("#sum").textContent="Tomou em "+ok+" de "+tot+" dia(s) no período.";
+  $("#tb").innerHTML="<tr><th>Data</th><th>Situação</th><th>Hora</th></tr>"+rows;
+}
+$("#go").onclick=report;
+const t0=new Date(),t1=new Date();t1.setDate(t1.getDate()-29);
+$("#d2").value=dstr(t0);$("#d1").value=dstr(t1);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){render();check()}});
+setInterval(()=>{render();check()},30000);
+render();report();setup().then(()=>{schedule();check()});
+</script></body></html>
