@@ -21,49 +21,283 @@ jobs:
           cp index.html www/index.html
       - run: npm install
       - run: npx cap add android
-      - name: Permissões de alarme e notificação
+      - name: Permissões e receptor do alarme
         run: |
-          sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <uses-permission android:name="android.permission.VIBRATE"/>\n    <uses-permission android:name="android.permission.WAKE_LOCK"/>\n    <application#' android/app/src/main/AndroidManifest.xml
-      - name: Canal com som de despertador do Android
+          sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <uses-permission android:name="android.permission.VIBRATE"/>\n    <uses-permission android:name="android.permission.WAKE_LOCK"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</application>#<receiver android:name=".AlarmReceiver" android:exported="true">\n            <intent-filter>\n                <action android:name="android.intent.action.BOOT_COMPLETED"/>\n            </intent-filter>\n        </receiver>\n    </application>#' android/app/src/main/AndroidManifest.xml
+      - name: Código nativo do alarme em tela cheia
         run: |
           mkdir -p android/app/src/main/java/com/marcos/lembreteremedio
-          cat > android/app/src/main/java/com/marcos/lembreteremedio/MainActivity.java <<'JAVA'
+          cat > android/app/src/main/java/com/marcos/lembreteremedio/MainActivity.java <<'JAVA1'
           package com.marcos.lembreteremedio;
 
-          import android.app.Notification;
-          import android.app.NotificationChannel;
-          import android.app.NotificationManager;
-          import android.media.AudioAttributes;
-          import android.media.RingtoneManager;
-          import android.net.Uri;
-          import android.os.Build;
           import android.os.Bundle;
+          import android.view.WindowManager;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
             @Override
             public void onCreate(Bundle savedInstanceState) {
+              registerPlugin(AlarmPlugin.class);
               super.onCreate(savedInstanceState);
-              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                NotificationManager nm = getSystemService(NotificationManager.class);
-                if (nm != null && nm.getNotificationChannel("med_alarme") == null) {
-                  Uri uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
-                  AudioAttributes aa = new AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build();
-                  NotificationChannel ch = new NotificationChannel(
-                    "med_alarme", "Lembrete de remédio (alarme)", NotificationManager.IMPORTANCE_HIGH);
-                  ch.setSound(uri, aa);
-                  ch.enableVibration(true);
-                  ch.setVibrationPattern(new long[]{0, 500, 300, 500});
-                  ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-                  nm.createNotificationChannel(ch);
+              getWindow().addFlags(
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                  | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                  | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                  | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
+            }
+          }
+          JAVA1
+          cat > android/app/src/main/java/com/marcos/lembreteremedio/AlarmReceiver.java <<'JAVA2'
+          package com.marcos.lembreteremedio;
+
+          import android.app.AlarmManager;
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.media.AudioAttributes;
+          import android.media.AudioManager;
+          import android.media.RingtoneManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import androidx.core.app.NotificationCompat;
+          import java.text.SimpleDateFormat;
+          import java.util.Calendar;
+          import java.util.Locale;
+
+          public class AlarmReceiver extends BroadcastReceiver {
+            static final String CH = "med_fs";
+
+            static String key(Calendar c) {
+              return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(c.getTime());
+            }
+
+            static SharedPreferences sp(Context c) {
+              return c.getSharedPreferences("med", Context.MODE_PRIVATE);
+            }
+
+            static PendingIntent open(Context c) {
+              Intent i = new Intent(c, MainActivity.class).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+              return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            }
+
+            static PendingIntent bc(Context c, String action, int code) {
+              Intent i = new Intent(c, AlarmReceiver.class).setAction(action);
+              return PendingIntent.getBroadcast(c, code, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            }
+
+            static void setAt(Context c, long t, PendingIntent pi) {
+              AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+              try {
+                am.setAlarmClock(new AlarmManager.AlarmClockInfo(t, open(c)), pi);
+              } catch (SecurityException e) {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, pi);
+              }
+            }
+
+            static void scheduleNext(Context c) {
+              SharedPreferences s = sp(c);
+              int h = s.getInt("h", 8), m = s.getInt("m", 0);
+              int retry = Math.max(1, s.getInt("retry", 5)), reps = Math.max(1, s.getInt("reps", 18));
+              String taken = s.getString("taken", "");
+              long now = System.currentTimeMillis(), best = -1;
+              for (int d = 0; d < 3 && best < 0; d++) {
+                Calendar day = Calendar.getInstance();
+                day.add(Calendar.DAY_OF_YEAR, d);
+                day.set(Calendar.HOUR_OF_DAY, h);
+                day.set(Calendar.MINUTE, m);
+                day.set(Calendar.SECOND, 0);
+                day.set(Calendar.MILLISECOND, 0);
+                if (key(day).equals(taken)) continue;
+                long base = day.getTimeInMillis();
+                for (int k = 0; k < reps; k++) {
+                  long t = base + k * retry * 60000L;
+                  if (t > now + 1000) { best = t; break; }
                 }
+              }
+              PendingIntent pi = bc(c, "ALARME", 1);
+              if (best > 0) setAt(c, best, pi);
+              else ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).cancel(pi);
+            }
+
+            static void scheduleTest(Context c) {
+              setAt(c, System.currentTimeMillis() + 60000, bc(c, "TESTE", 2));
+            }
+
+            static void notifyAlarm(Context c, boolean test) {
+              NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+              Uri uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+              long[] vib = new long[]{0, 800, 400, 800};
+              if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CH) == null) {
+                NotificationChannel ch = new NotificationChannel(CH, "Alarme do remedio", NotificationManager.IMPORTANCE_HIGH);
+                AudioAttributes aa = new AudioAttributes.Builder()
+                  .setUsage(AudioAttributes.USAGE_ALARM)
+                  .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+                ch.setSound(uri, aa);
+                ch.enableVibration(true);
+                ch.setVibrationPattern(vib);
+                ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                nm.createNotificationChannel(ch);
+              }
+              PendingIntent op = open(c);
+              NotificationCompat.Builder b = new NotificationCompat.Builder(c, CH)
+                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setContentTitle(test ? "TESTE do alarme" : "HORA DO REMÉDIO!")
+                .setContentText(test ? "Deslize para parar" : "Você já tomou? Toque para responder")
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setSound(uri, AudioManager.STREAM_ALARM)
+                .setVibrate(vib)
+                .setFullScreenIntent(op, true)
+                .setContentIntent(op)
+                .setOngoing(!test)
+                .setAutoCancel(test);
+              if (!test) {
+                b.addAction(0, "Sim, tomei", bc(c, "SIM", 3));
+                b.addAction(0, "Não tomei", bc(c, "NAO", 4));
+              }
+              Notification n = b.build();
+              n.flags |= Notification.FLAG_INSISTENT;
+              nm.notify(test ? 101 : 100, n);
+            }
+
+            static void answer(Context c, boolean ok) {
+              SharedPreferences s = sp(c);
+              Calendar now = Calendar.getInstance();
+              String hm = new SimpleDateFormat("HH:mm", Locale.US).format(now.getTime());
+              String line = key(now) + "," + hm + "," + (ok ? "sim" : "nao") + "\n";
+              SharedPreferences.Editor e = s.edit().putString("pending", s.getString("pending", "") + line);
+              if (ok) e.putString("taken", key(now));
+              e.apply();
+              ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(100);
+              scheduleNext(c);
+            }
+
+            @Override
+            public void onReceive(Context c, Intent i) {
+              String a = i.getAction();
+              if (a == null) return;
+              if (a.equals(Intent.ACTION_BOOT_COMPLETED)) { scheduleNext(c); return; }
+              if (a.equals("SIM")) { answer(c, true); return; }
+              if (a.equals("NAO")) { answer(c, false); return; }
+              if (a.equals("TESTE")) { notifyAlarm(c, true); return; }
+              if (a.equals("ALARME")) {
+                if (!key(Calendar.getInstance()).equals(sp(c).getString("taken", ""))) notifyAlarm(c, false);
+                scheduleNext(c);
               }
             }
           }
-          JAVA
+          JAVA2
+          cat > android/app/src/main/java/com/marcos/lembreteremedio/AlarmPlugin.java <<'JAVA3'
+          package com.marcos.lembreteremedio;
+
+          import android.Manifest;
+          import android.app.AlarmManager;
+          import android.app.NotificationManager;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.provider.Settings;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+
+          @CapacitorPlugin(name = "Alarme")
+          public class AlarmPlugin extends Plugin {
+            private SharedPreferences prefs() {
+              return AlarmReceiver.sp(getContext());
+            }
+
+            @PluginMethod
+            public void configure(PluginCall call) {
+              prefs().edit()
+                .putInt("h", call.getInt("h", 8))
+                .putInt("m", call.getInt("m", 0))
+                .putInt("retry", call.getInt("retry", 5))
+                .putInt("reps", call.getInt("reps", 18))
+                .apply();
+              AlarmReceiver.scheduleNext(getContext());
+              call.resolve();
+            }
+
+            @PluginMethod
+            public void answer(PluginCall call) {
+              AlarmReceiver.answer(getContext(), Boolean.TRUE.equals(call.getBoolean("ok", false)));
+              call.resolve();
+            }
+
+            @PluginMethod
+            public void undoToday(PluginCall call) {
+              prefs().edit().remove("taken").apply();
+              AlarmReceiver.scheduleNext(getContext());
+              call.resolve();
+            }
+
+            @PluginMethod
+            public void drain(PluginCall call) {
+              String s = prefs().getString("pending", "");
+              prefs().edit().remove("pending").apply();
+              JSObject r = new JSObject();
+              r.put("lines", s);
+              call.resolve(r);
+            }
+
+            @PluginMethod
+            public void test(PluginCall call) {
+              AlarmReceiver.scheduleTest(getContext());
+              call.resolve();
+            }
+
+            @PluginMethod
+            public void status(PluginCall call) {
+              Context x = getContext();
+              boolean notif = Build.VERSION.SDK_INT < 33
+                || ContextCompat.checkSelfPermission(x, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+              boolean exact = Build.VERSION.SDK_INT < 31
+                || ((AlarmManager) x.getSystemService(Context.ALARM_SERVICE)).canScheduleExactAlarms();
+              boolean fs = Build.VERSION.SDK_INT < 34
+                || ((NotificationManager) x.getSystemService(Context.NOTIFICATION_SERVICE)).canUseFullScreenIntent();
+              JSObject r = new JSObject();
+              r.put("notif", notif);
+              r.put("exact", exact);
+              r.put("fs", fs);
+              call.resolve(r);
+            }
+
+            @PluginMethod
+            public void openSetting(PluginCall call) {
+              String w = call.getString("which", "");
+              Context x = getContext();
+              Uri pk = Uri.parse("package:" + x.getPackageName());
+              if (w.equals("notif") && Build.VERSION.SDK_INT >= 33) {
+                ActivityCompat.requestPermissions(getActivity(), new String[]{Manifest.permission.POST_NOTIFICATIONS}, 77);
+                call.resolve();
+                return;
+              }
+              Intent i;
+              if (w.equals("exact") && Build.VERSION.SDK_INT >= 31) i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pk);
+              else if (w.equals("fs") && Build.VERSION.SDK_INT >= 34) i = new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pk);
+              else i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pk);
+              i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+              x.startActivity(i);
+              call.resolve();
+            }
+          }
+          JAVA3
       - name: Ícone do app
         run: |
           pip install pillow numpy
