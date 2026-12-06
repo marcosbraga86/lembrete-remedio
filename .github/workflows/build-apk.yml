@@ -215,7 +215,14 @@ jobs:
           import android.content.pm.PackageManager;
           import android.net.Uri;
           import android.os.Build;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.print.PrintAttributes;
+          import android.print.PrintDocumentAdapter;
+          import android.print.PrintManager;
           import android.provider.Settings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
           import com.getcapacitor.JSObject;
@@ -226,6 +233,8 @@ jobs:
 
           @CapacitorPlugin(name = "Alarme")
           public class AlarmPlugin extends Plugin {
+            private WebView printView;
+
             private SharedPreferences prefs() {
               return AlarmReceiver.sp(getContext());
             }
@@ -262,6 +271,41 @@ jobs:
               JSObject r = new JSObject();
               r.put("lines", s);
               call.resolve(r);
+            }
+
+            @PluginMethod
+            public void printHtml(final PluginCall call) {
+              final String html = call.getString("html", "");
+              final String name = call.getString("name", "Relatorio");
+              getActivity().runOnUiThread(() -> {
+                try {
+                  final boolean[] done = {false};
+                  final Runnable go = () -> {
+                    if (done[0]) return;
+                    done[0] = true;
+                    try {
+                      PrintManager pm = (PrintManager) getActivity().getSystemService(Context.PRINT_SERVICE);
+                      PrintDocumentAdapter adapter = printView.createPrintDocumentAdapter(name);
+                      pm.print(name, adapter, new PrintAttributes.Builder()
+                        .setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
+                      call.resolve();
+                    } catch (Exception e) {
+                      call.reject("print: " + e.getMessage());
+                    }
+                  };
+                  printView = new WebView(getActivity());
+                  printView.setWebViewClient(new WebViewClient() {
+                    @Override
+                    public void onPageFinished(WebView view, String url) {
+                      go.run();
+                    }
+                  });
+                  printView.loadDataWithBaseURL("https://localhost/", html, "text/html", "UTF-8", null);
+                  new Handler(Looper.getMainLooper()).postDelayed(go, 2500);
+                } catch (Exception e) {
+                  call.reject("print: " + e.getMessage());
+                }
+              });
             }
 
             @PluginMethod
@@ -337,6 +381,36 @@ jobs:
           x='<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n<background android:drawable="@mipmap/ic_app_bg"/>\n<foreground android:drawable="@mipmap/ic_app_fg"/>\n</adaptive-icon>\n'
           for n in ("ic_launcher.xml","ic_launcher_round.xml"): open(res+"/mipmap-anydpi-v26/"+n,"w").write(x)
           PY
+      - name: Tela de abertura (splash)
+        run: |
+          python3 - <<'PY2'
+          from PIL import Image, ImageFilter, ImageDraw
+          import numpy as np, os
+          src=Image.open("icon.png").convert("RGB"); w=src.size[0]; t=int(w*0.02)
+          crop=src.crop((t,t,w-t,w-t))
+          S=960; s=520; pad=(S-s)//2
+          c=crop.resize((s,s),Image.LANCZOS)
+          arr=np.pad(np.array(c),((pad,S-s-pad),(pad,S-s-pad),(0,0)),mode="edge")
+          im=Image.fromarray(arr).filter(ImageFilter.GaussianBlur(S*0.02)).convert("RGBA")
+          im.paste(c.convert("RGBA"),(pad,pad))
+          ss=4; d=640; a=(S-d)//2*ss; b=(S+d)//2*ss
+          m=Image.new("L",(S*ss,S*ss),0); ImageDraw.Draw(m).ellipse((a,a,b,b),fill=255)
+          im.putalpha(m.resize((S,S),Image.LANCZOS))
+          res="android/app/src/main/res"
+          os.makedirs(res+"/drawable-nodpi",exist_ok=True)
+          im.save(res+"/drawable-nodpi/splash_icon.png")
+          r,g,bl=[int(x) for x in np.array(c)[0:6,:,:].mean(axis=(0,1))]
+          open(res+"/values/splash_colors.xml","w").write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="splash_bg">#%02X%02X%02X</color>\n</resources>\n'%(r,g,bl))
+          for root,_,files in os.walk(res):
+              for f in files:
+                  if f=="splash.png": os.remove(os.path.join(root,f))
+          open(res+"/drawable/splash.xml","w").write('<?xml version="1.0" encoding="utf-8"?>\n<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n    <item><color android:color="@color/splash_bg"/></item>\n    <item android:gravity="center" android:width="240dp" android:height="240dp">\n        <bitmap android:src="@drawable/splash_icon" android:gravity="fill"/>\n    </item>\n</layer-list>\n')
+          p=res+"/values/styles.xml"; s=open(p).read()
+          old='<item name="android:background">@drawable/splash</item>'
+          assert s.count(old)==1
+          s=s.replace(old,old+'\n        <item name="windowSplashScreenBackground">@color/splash_bg</item>\n        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>')
+          open(p,"w").write(s)
+          PY2
       - run: npx cap sync android
       - name: Gerar APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
