@@ -328,13 +328,11 @@ jobs:
               big.putalpha(m); big.resize((leg,leg),Image.LANCZOS).save(p+"/ic_launcher.png")
               rb=sq(leg*4).convert("RGBA"); rm=Image.new("L",rb.size,0); ImageDraw.Draw(rm).ellipse((0,0,rb.size[0]-1,rb.size[1]-1),fill=255)
               rb.putalpha(rm); rb.resize((leg,leg),Image.LANCZOS).save(p+"/ic_launcher_round.png")
-              fs=int(ad*0.70); c=sq(fs); pad=(ad-fs)//2
+              fs=int(ad*0.56); c=sq(fs); pad=(ad-fs)//2
               arr=np.pad(np.array(c),((pad,ad-fs-pad),(pad,ad-fs-pad),(0,0)),mode="edge")
-              Image.fromarray(arr).filter(ImageFilter.GaussianBlur(ad*0.03)).save(p+"/ic_app_bg.png")
-              fg=c.convert("RGBA"); k=max(3,int(fs*0.03))
-              f=Image.new("L",(fs,fs),0); ImageDraw.Draw(f).rectangle((k,k,fs-k-1,fs-k-1),fill=255)
-              fg.putalpha(f.filter(ImageFilter.GaussianBlur(k*0.8)))
-              cv=Image.new("RGBA",(ad,ad),(0,0,0,0)); cv.paste(fg,(pad,pad),fg); cv.save(p+"/ic_app_fg.png")
+              Image.fromarray(arr).filter(ImageFilter.GaussianBlur(ad*0.02)).save(p+"/ic_app_bg.png")
+              fg=c.convert("RGBA")
+              cv=Image.new("RGBA",(ad,ad),(0,0,0,0)); cv.paste(fg,(pad,pad)); cv.save(p+"/ic_app_fg.png")
           os.makedirs(res+"/mipmap-anydpi-v26",exist_ok=True)
           x='<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n<background android:drawable="@mipmap/ic_app_bg"/>\n<foreground android:drawable="@mipmap/ic_app_fg"/>\n</adaptive-icon>\n'
           for n in ("ic_launcher.xml","ic_launcher_round.xml"): open(res+"/mipmap-anydpi-v26/"+n,"w").write(x)
