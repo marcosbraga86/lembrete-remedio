@@ -15,6 +15,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Preparar app web
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
       - run: npm install
       - run: npx cap add android
       - name: Permissões de alarme e notificação
@@ -62,8 +66,34 @@ jobs:
           JAVA
       - name: Ícone do app
         run: |
+          pip install pillow numpy
           find android/app/src/main/res -name 'ic_launcher*.webp' -delete
-          cp -r native/res/* android/app/src/main/res/
+          python3 - <<'PY'
+          from PIL import Image, ImageFilter, ImageDraw
+          import numpy as np, os
+          src=Image.open("icon.png").convert("RGB"); w=src.size[0]; t=int(w*0.02)
+          crop=src.crop((t,t,w-t,w-t))
+          res="android/app/src/main/res"
+          def sq(sz): return crop.resize((sz,sz),Image.LANCZOS)
+          dens={"mdpi":(48,108),"hdpi":(72,162),"xhdpi":(96,216),"xxhdpi":(144,324),"xxxhdpi":(192,432)}
+          for d,(leg,ad) in dens.items():
+              p=res+"/mipmap-"+d; os.makedirs(p,exist_ok=True)
+              big=sq(leg*4).convert("RGBA")
+              m=Image.new("L",big.size,0); ImageDraw.Draw(m).rounded_rectangle((0,0,big.size[0]-1,big.size[1]-1),radius=int(big.size[0]*0.22),fill=255)
+              big.putalpha(m); big.resize((leg,leg),Image.LANCZOS).save(p+"/ic_launcher.png")
+              rb=sq(leg*4).convert("RGBA"); rm=Image.new("L",rb.size,0); ImageDraw.Draw(rm).ellipse((0,0,rb.size[0]-1,rb.size[1]-1),fill=255)
+              rb.putalpha(rm); rb.resize((leg,leg),Image.LANCZOS).save(p+"/ic_launcher_round.png")
+              fs=int(ad*0.70); c=sq(fs); pad=(ad-fs)//2
+              arr=np.pad(np.array(c),((pad,ad-fs-pad),(pad,ad-fs-pad),(0,0)),mode="edge")
+              Image.fromarray(arr).filter(ImageFilter.GaussianBlur(ad*0.03)).save(p+"/ic_app_bg.png")
+              fg=c.convert("RGBA"); k=max(3,int(fs*0.03))
+              f=Image.new("L",(fs,fs),0); ImageDraw.Draw(f).rectangle((k,k,fs-k-1,fs-k-1),fill=255)
+              fg.putalpha(f.filter(ImageFilter.GaussianBlur(k*0.8)))
+              cv=Image.new("RGBA",(ad,ad),(0,0,0,0)); cv.paste(fg,(pad,pad),fg); cv.save(p+"/ic_app_fg.png")
+          os.makedirs(res+"/mipmap-anydpi-v26",exist_ok=True)
+          x='<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n<background android:drawable="@mipmap/ic_app_bg"/>\n<foreground android:drawable="@mipmap/ic_app_fg"/>\n</adaptive-icon>\n'
+          for n in ("ic_launcher.xml","ic_launcher_round.xml"): open(res+"/mipmap-anydpi-v26/"+n,"w").write(x)
+          PY
       - run: npx cap sync android
       - name: Gerar APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
