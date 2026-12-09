@@ -68,8 +68,14 @@ jobs:
           import android.provider.Settings;
           import androidx.core.app.NotificationCompat;
           import java.text.SimpleDateFormat;
+          import java.util.ArrayList;
           import java.util.Calendar;
+          import java.util.HashSet;
+          import java.util.List;
           import java.util.Locale;
+          import java.util.Set;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
 
           public class AlarmReceiver extends BroadcastReceiver {
             static final String CH = "med_fs";
@@ -103,6 +109,145 @@ jobs:
             }
 
             static void scheduleNext(Context c) {
+              if (adv(c)) scheduleAdv(c);
+              else scheduleSimple(c);
+            }
+
+            static boolean adv(Context c) {
+              return "adv".equals(sp(c).getString("mode", "simple"));
+            }
+
+            static class Slot {
+              String id = "", n = "", d = "";
+              long t;
+            }
+
+            static String san(String s) {
+              return s == null ? "" : s.replace(",", ";").replace("\n", " ");
+            }
+
+            static List<Slot> allSlots(Context c) {
+              List<Slot> out = new ArrayList<>();
+              try {
+                JSONArray meds = new JSONArray(sp(c).getString("meds", "[]"));
+                for (int dd = -1; dd < 3; dd++) {
+                  Calendar day = Calendar.getInstance();
+                  day.add(Calendar.DAY_OF_YEAR, dd);
+                  String k = key(day);
+                  for (int i = 0; i < meds.length(); i++) {
+                    JSONObject m = meds.getJSONObject(i);
+                    String st = m.optString("start", ""), en = m.optString("end", "");
+                    if (!st.isEmpty() && k.compareTo(st) < 0) continue;
+                    if (!en.isEmpty() && k.compareTo(en) > 0) continue;
+                    JSONArray ts = m.getJSONArray("times");
+                    for (int j = 0; j < ts.length(); j++) {
+                      String tm = ts.getString(j);
+                      String[] p = tm.split(":");
+                      Calendar t = (Calendar) day.clone();
+                      t.set(Calendar.HOUR_OF_DAY, Integer.parseInt(p[0]));
+                      t.set(Calendar.MINUTE, Integer.parseInt(p[1]));
+                      t.set(Calendar.SECOND, 0);
+                      t.set(Calendar.MILLISECOND, 0);
+                      Slot s = new Slot();
+                      s.id = m.getString("id") + "@" + k + "@" + tm;
+                      s.t = t.getTimeInMillis();
+                      s.n = m.optString("n", "");
+                      s.d = m.optString("d", "");
+                      out.add(s);
+                    }
+                  }
+                }
+              } catch (Exception e) { }
+              return out;
+            }
+
+            static Set<String> doneSet(Context c) {
+              Set<String> set = new HashSet<>();
+              for (String x : sp(c).getString("done", "").split("\n")) if (!x.isEmpty()) set.add(x);
+              return set;
+            }
+
+            static void saveDone(Context c, Set<String> set) {
+              Calendar old = Calendar.getInstance();
+              old.add(Calendar.DAY_OF_YEAR, -8);
+              String lim = key(old);
+              StringBuilder sb = new StringBuilder();
+              for (String x : set) {
+                String[] p = x.split("@");
+                if (p.length == 3 && p[1].compareTo(lim) < 0) continue;
+                sb.append(x).append("\n");
+              }
+              sp(c).edit().putString("done", sb.toString()).apply();
+            }
+
+            static List<Slot> activeSlots(Context c) {
+              SharedPreferences s = sp(c);
+              long win = Math.max(1, s.getInt("reps", 18)) * Math.max(1, s.getInt("retry", 5)) * 60000L;
+              long now = System.currentTimeMillis();
+              Set<String> done = doneSet(c);
+              List<Slot> out = new ArrayList<>();
+              for (Slot x : allSlots(c)) {
+                if (!done.contains(x.id) && x.t <= now + 2000 && now < x.t + win) out.add(x);
+              }
+              return out;
+            }
+
+            static void scheduleAdv(Context c) {
+              SharedPreferences s = sp(c);
+              int retry = Math.max(1, s.getInt("retry", 5)), reps = Math.max(1, s.getInt("reps", 18));
+              long now = System.currentTimeMillis(), best = -1;
+              Set<String> done = doneSet(c);
+              for (Slot x : allSlots(c)) {
+                if (done.contains(x.id)) continue;
+                for (int k = 0; k < reps; k++) {
+                  long t = x.t + k * retry * 60000L;
+                  if (t > now + 1000) {
+                    if (best < 0 || t < best) best = t;
+                    break;
+                  }
+                }
+              }
+              PendingIntent pi = bc(c, "ALARME", 1);
+              if (best > 0) setAt(c, best, pi);
+              else ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).cancel(pi);
+            }
+
+            static void undoAdv(Context c, List<String> ids) {
+              Set<String> done = doneSet(c);
+              if (ids != null) done.removeAll(ids);
+              saveDone(c, done);
+              scheduleNext(c);
+            }
+
+            static void answerAdv(Context c, List<String> ids, boolean ok) {
+              SharedPreferences s = sp(c);
+              List<Slot> targets = new ArrayList<>();
+              if (ids == null) {
+                targets = activeSlots(c);
+              } else {
+                List<Slot> all = allSlots(c);
+                for (String id : ids) {
+                  Slot f = null;
+                  for (Slot x : all) if (x.id.equals(id)) { f = x; break; }
+                  if (f == null) { f = new Slot(); f.id = id; }
+                  targets.add(f);
+                }
+              }
+              String hm = new SimpleDateFormat("HH:mm", Locale.US).format(Calendar.getInstance().getTime());
+              Set<String> done = doneSet(c);
+              StringBuilder sb = new StringBuilder(s.getString("pending", ""));
+              for (Slot x : targets) {
+                sb.append("A,").append(x.id).append(",").append(hm).append(",").append(ok ? "sim" : "nao")
+                  .append(",").append(san(x.n)).append(",").append(san(x.d)).append("\n");
+                if (ok) done.add(x.id);
+              }
+              s.edit().putString("pending", sb.toString()).apply();
+              saveDone(c, done);
+              ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(100);
+              scheduleNext(c);
+            }
+
+            static void scheduleSimple(Context c) {
               SharedPreferences s = sp(c);
               int h = s.getInt("h", 8), m = s.getInt("m", 0);
               int retry = Math.max(1, s.getInt("retry", 5)), reps = Math.max(1, s.getInt("reps", 18));
@@ -131,7 +276,7 @@ jobs:
               setAt(c, System.currentTimeMillis() + 60000, bc(c, "TESTE", 2));
             }
 
-            static void notifyAlarm(Context c, boolean test) {
+            static void notifyAlarm(Context c, boolean test, String text) {
               NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
               Uri uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
               long[] vib = new long[]{0, 800, 400, 800};
@@ -150,7 +295,7 @@ jobs:
               NotificationCompat.Builder b = new NotificationCompat.Builder(c, CH)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setContentTitle(test ? "TESTE do alarme" : "HORA DO REMÉDIO!")
-                .setContentText(test ? "Deslize para parar" : "Você já tomou? Toque para responder")
+                .setContentText(test ? "Deslize para parar" : (text != null ? text : "Você já tomou? Toque para responder"))
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -160,6 +305,7 @@ jobs:
                 .setContentIntent(op)
                 .setOngoing(!test)
                 .setAutoCancel(test);
+              if (!test && text != null) b.setStyle(new NotificationCompat.BigTextStyle().bigText(text));
               if (!test) {
                 b.addAction(0, "Sim, tomei", bc(c, "SIM", 3));
                 b.addAction(0, "Não tomei", bc(c, "NAO", 4));
@@ -193,12 +339,26 @@ jobs:
               String a = i.getAction();
               if (a == null) return;
               if (a.equals(Intent.ACTION_BOOT_COMPLETED)) { scheduleNext(c); return; }
-              if (a.equals("SIM")) { answer(c, true); return; }
-              if (a.equals("NAO")) { answer(c, false); return; }
-              if (a.equals("TESTE")) { notifyAlarm(c, true); return; }
+              if (a.equals("SIM")) { if (adv(c)) answerAdv(c, null, true); else answer(c, true); return; }
+              if (a.equals("NAO")) { if (adv(c)) answerAdv(c, null, false); else answer(c, false); return; }
+              if (a.equals("TESTE")) { notifyAlarm(c, true, null); return; }
               if (a.equals("ALARME")) {
-                if (!key(Calendar.getInstance()).equals(sp(c).getString("taken", ""))) notifyAlarm(c, false);
-                scheduleNext(c);
+                if (adv(c)) {
+                  List<Slot> act = activeSlots(c);
+                  if (!act.isEmpty()) {
+                    StringBuilder sb = new StringBuilder();
+                    for (Slot x : act) {
+                      if (sb.length() > 0) sb.append("\n");
+                      sb.append(x.n);
+                      if (!x.d.isEmpty()) sb.append(" - ").append(x.d);
+                    }
+                    notifyAlarm(c, false, sb.toString());
+                  }
+                  scheduleAdv(c);
+                } else {
+                  if (!key(Calendar.getInstance()).equals(sp(c).getString("taken", ""))) notifyAlarm(c, false, null);
+                  scheduleSimple(c);
+                }
               }
             }
           }
@@ -225,6 +385,7 @@ jobs:
           import android.webkit.WebViewClient;
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
+          import com.getcapacitor.JSArray;
           import com.getcapacitor.JSObject;
           import com.getcapacitor.Plugin;
           import com.getcapacitor.PluginCall;
@@ -242,12 +403,53 @@ jobs:
             @PluginMethod
             public void configure(PluginCall call) {
               prefs().edit()
+                .putString("mode", "simple")
                 .putInt("h", call.getInt("h", 8))
                 .putInt("m", call.getInt("m", 0))
                 .putInt("retry", call.getInt("retry", 5))
                 .putInt("reps", call.getInt("reps", 18))
                 .apply();
               AlarmReceiver.scheduleNext(getContext());
+              call.resolve();
+            }
+
+            @PluginMethod
+            public void configureAdv(PluginCall call) {
+              JSArray meds = call.getArray("meds");
+              prefs().edit()
+                .putString("mode", "adv")
+                .putString("meds", meds == null ? "[]" : meds.toString())
+                .putInt("retry", call.getInt("retry", 5))
+                .putInt("reps", call.getInt("reps", 18))
+                .apply();
+              AlarmReceiver.scheduleNext(getContext());
+              call.resolve();
+            }
+
+            @PluginMethod
+            public void undoAdv(PluginCall call) {
+              java.util.List<String> ids = new java.util.ArrayList<>();
+              JSArray arr = call.getArray("ids");
+              if (arr != null) {
+                for (int i = 0; i < arr.length(); i++) {
+                  try { ids.add(arr.getString(i)); } catch (Exception e) { }
+                }
+              }
+              AlarmReceiver.undoAdv(getContext(), ids);
+              call.resolve();
+            }
+
+            @PluginMethod
+            public void answerAdv(PluginCall call) {
+              java.util.List<String> ids = null;
+              JSArray arr = call.getArray("ids");
+              if (arr != null) {
+                ids = new java.util.ArrayList<>();
+                for (int i = 0; i < arr.length(); i++) {
+                  try { ids.add(arr.getString(i)); } catch (Exception e) { }
+                }
+              }
+              AlarmReceiver.answerAdv(getContext(), ids, Boolean.TRUE.equals(call.getBoolean("ok", false)));
               call.resolve();
             }
 
