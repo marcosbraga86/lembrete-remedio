@@ -15,7 +15,7 @@ h1{font-size:20px;margin:0;color:var(--pri)}
 .cross::before,.cross::after{content:"";position:absolute;background:#fff;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:2px}
 .cross::before{width:16px;height:4px}.cross::after{width:4px;height:16px}
 #theme{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;padding:8px 12px;font-size:14px}
-#theme svg{width:16px;height:16px;stroke:var(--pri);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#theme svg,#helpBtn svg{width:16px;height:16px;stroke:var(--pri);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tabs{display:flex;gap:6px;margin-bottom:12px}
 .tabs button{flex:1;padding:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font-size:15px}
 .tabs button.on{background:var(--btn);color:#fff;border-color:var(--btn)}
@@ -40,32 +40,137 @@ th{color:var(--pri)}
 #ban{background:var(--card);border:1px solid var(--redb);color:var(--tx);border-radius:10px;padding:10px;font-size:14px;margin-bottom:12px}
 .hid{display:none}.btn[hidden],.card[hidden]{display:none}
 footer{margin-top:auto;padding:18px 0 2px;text-align:center;font-size:11px;color:var(--mut);opacity:.7}
+.seg{display:flex;margin:0 0 12px;border:1px solid var(--bd);border-radius:10px;overflow:hidden}
+.seg button{flex:1;padding:8px;border:0;background:var(--card);color:var(--tx);font-size:14px}
+.seg button.on{background:var(--btn);color:#fff}
+.dose{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--bd)}
+.dose:last-child{border-bottom:0}.dose .nm{font-weight:600}.sub,.sm{color:var(--mut);font-size:13px}
+.mini{border:1px solid var(--btn);background:transparent;color:var(--pri);border-radius:8px;padding:6px 10px;font-size:13px;white-space:nowrap}
+.mini.red{border-color:var(--redb);color:var(--redt)}
+.med{padding:10px 0;border-bottom:1px solid var(--bd)}.med:last-child{border-bottom:0}
+.acts{display:flex;gap:8px;margin-top:8px}
+.times{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chk{display:flex;align-items:center;gap:8px;margin-top:10px}.chk input{width:auto}
+#ovlist{text-align:left;margin:8px 0;max-height:40vh;overflow:auto}
+#ovlist .dose{border-color:rgba(255,255,255,.25)}#ovlist .sub{color:#cdeede}#ovlist .mini{color:#fff;border-color:#fff}
+.hint{font-size:12px;color:var(--mut);margin:4px 0 0}
+.who{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.who button{padding:7px 12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;font-size:14px}
+.who button.on{background:var(--btn);border-color:var(--btn);color:#fff}
+.trow{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.trow select{flex:1.5;min-width:0;font-size:15px}.trow input{flex:1;min-width:0;font-size:16px}.trow .sm{flex:1}
+.tabs button{font-size:14px;padding:10px 4px}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}.mrow label{margin:0;flex:1;font-size:15px;color:var(--tx)}.mrow input{width:150px;flex:none}
+#hojeK{margin-top:12px}#hojeS>.btn:last-child,#advBox>.btn{margin-bottom:12px}
+.hb{display:flex;align-items:center;gap:8px}
+#helpBtn{width:38px;height:38px;border-radius:50%;padding:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+.lnk{background:none;border:0;color:var(--pri);text-decoration:underline;font-size:13px;padding:2px 6px}
+footer div{margin-top:4px}
+#man{position:fixed;inset:0;background:var(--bg);color:var(--tx);z-index:8;overflow:auto;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}
+#man[hidden]{display:none}
+.manw{max-width:520px;margin:0 auto}
+.manw h2{font-size:20px;margin:0;color:var(--pri)}
+.manbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+details{background:var(--card);border:1px solid var(--bd);border-radius:12px;margin-bottom:8px;padding:0 14px}
+details[open]{border-color:var(--btn)}
+summary{padding:12px 0;font-weight:600;cursor:pointer;color:var(--pri);font-size:15px}
+details p,details li{font-size:14px;line-height:1.55;margin:6px 0}
+details ul,details ol{margin:6px 0 12px;padding-left:20px}
+details b{color:var(--tx)}
+.manaviso{font-size:13px;color:var(--mut);margin:14px 0 10px;line-height:1.5}
 </style></head><body>
-<header class="top"><div class="logo"><span class="cross"></span><h1>Lembra Remédio</h1></div><button type="button" id="theme">Escuro</button></header>
+<header class="top"><div class="logo"><span class="cross"></span><h1>Lembra Remédio</h1></div><div class="hb"><button type="button" id="helpBtn" aria-label="Manual de instruções" title="Manual de instruções"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.1-2.5 3.9M12 17.2v.1"/></svg></button><button type="button" id="theme">Escuro</button></div></header>
 <div id="ban" hidden>Você está no navegador: o alarme só funciona no APK instalado.</div>
 <div class="card" id="perm" hidden></div>
-<div class="tabs"><button data-t="hoje" class="on">Hoje</button><button data-t="hora">Horário</button><button data-t="rel">Relatório</button></div>
+<div class="tabs"><button data-t="hoje" class="on">Hoje</button><button data-t="meds">Remédios</button><button data-t="kids">Parentes</button><button data-t="rel">Relatório</button></div>
 
 <section id="hoje">
-  <div class="card"><div class="mut">Alarme diário às</div><div class="big" id="hTxt"></div>
-    <div class="big" id="stat" style="font-size:22px;margin-top:10px"></div></div>
-  <button class="btn ok" id="manual">Já tomei agora ✅</button>
-  <button class="btn sec" id="undo" hidden>Desfazer confirmação de hoje</button>
+  <div class="card" id="manHint" hidden><div style="font-weight:600;margin-bottom:4px">Novo por aqui?</div><div class="mut" style="text-align:left">O manual de instruções explica como cadastrar remédios, liberar as permissões do alarme e gerar o relatório.</div><div class="acts"><button class="mini" id="manGo" type="button">Abrir o manual</button><button class="mini" id="manNo" type="button">Agora não</button></div></div>
+  <div id="hojeS">
+    <div class="card"><div class="mut">Alarme diário às</div><div class="big" id="hTxt" style="font-size:28px"></div>
+      <div class="big" id="stat" style="font-size:22px;margin-top:10px"></div></div>
+    <button class="btn ok" id="manual">Já tomei agora ✅</button>
+    <button class="btn sec" id="undo" hidden>Desfazer confirmação de hoje</button>
+  </div>
+  <div id="hojeA" hidden><div class="card"><div class="mut" style="margin-bottom:6px">Doses de hoje</div><div id="dosesHoje"></div></div></div>
+  <div id="hojeK"></div>
 </section>
 
-<section id="hora" class="hid">
+<section id="meds" class="hid">
   <div class="card">
-    <label for="tm">Horário da medicação</label><input type="time" id="tm">
-    <label for="rt">Se eu não confirmar, tocar de novo a cada</label>
-    <select id="rt"><option value="1">1 minuto</option><option value="2">2 minutos</option><option value="5">5 minutos</option><option value="10">10 minutos</option><option value="15">15 minutos</option></select>
-    <button class="btn" id="saveT">Salvar horário</button>
-    <button class="btn sec" id="test">Testar alarme em 1 minuto</button>
-    <p class="mut" id="tmsg">Se você já confirmou hoje, o alarme de hoje não toca de novo. Use "Desfazer confirmação de hoje" na aba Hoje. No teste, deslize a notificação para parar o som.</p>
+    <div class="mut" style="margin-bottom:8px">Remédios de quem?</div>
+    <div class="who" id="whoChips"></div>
+    <div class="seg" id="modeSeg"><button type="button" data-m="simple">Simples (1× ao dia)</button><button type="button" data-m="adv">Avançado</button></div>
   </div>
+
+  <div id="simpleBox">
+    <div class="card">
+      <label>Horário da medicação</label><div id="simpleSpec"></div>
+      <button class="btn" id="saveT" type="button">Salvar horário</button>
+    </div>
+  </div>
+
+  <div id="advBox">
+    <div class="card" id="medList"></div>
+    <button class="btn" id="addMed" type="button">+ Adicionar medicação</button>
+    <div class="card" id="medForm" hidden>
+      <label for="mN">Nome do medicamento</label><input id="mN" type="text" maxlength="60" placeholder="Ex.: Losartana 50 mg">
+      <div class="row">
+        <div style="flex:1"><label for="mU">Unidade</label><select id="mU"><option value="comprimido">Comprimido</option><option value="cápsula">Cápsula</option><option value="ml">ml</option><option value="gotas">Gotas</option></select></div>
+        <div style="flex:1"><label for="mAS" id="mALbl">Quantidade</label>
+          <select id="mAS"><option value="0.25">¼</option><option value="0.5">½ (meio)</option><option value="0.75">¾</option><option value="1" selected>1</option><option value="1.5">1½</option><option value="2">2</option><option value="2.5">2½</option><option value="3">3</option><option value="4">4</option></select>
+          <input id="mAN" type="number" min="0.1" step="0.1" value="5" hidden></div>
+      </div>
+      <label for="mC">Vezes ao dia</label>
+      <select id="mC"><option value="1">1 vez</option><option value="2">2 vezes</option><option value="3">3 vezes</option><option value="4">4 vezes</option><option value="5">5 vezes</option><option value="6">6 vezes</option></select>
+      <label>Quando tomar</label><div id="mTimes"></div>
+      <p class="hint">Escolha um horário fixo ou antes/depois de uma refeição. Os horários das refeições ficam mais abaixo.</p>
+      <div class="row">
+        <div style="flex:1"><label for="mS">Início</label><input type="date" id="mS"></div>
+        <div style="flex:1"><label for="mE">Fim</label><input type="date" id="mE" disabled></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="mK" checked> Uso contínuo (sem data final)</label>
+      <p class="mut" id="mMsg" style="color:var(--redt)"></p>
+      <button class="btn" id="mSave" type="button">Salvar medicação</button>
+      <button class="btn sec" id="mCancel" type="button">Cancelar</button>
+    </div>
+  </div>
+
+  <div class="card" id="meals">
+    <div class="mut" style="margin-bottom:6px">Horários das refeições (para "antes/depois")</div>
+    <div class="mrow"><label for="mlCafe">Café da manhã</label><input type="time" id="mlCafe"></div>
+    <div class="mrow"><label for="mlAlm">Almoço</label><input type="time" id="mlAlm"></div>
+    <div class="mrow"><label for="mlJan">Jantar</label><input type="time" id="mlJan"></div>
+    <label for="mlOff">"Antes" e "depois" significam</label>
+    <select id="mlOff"><option value="15">15 minutos</option><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option></select>
+    <button class="btn sec" id="mlSave" type="button">Salvar refeições</button>
+    <p class="hint">O jantar pode servir para qualquer outra refeição.</p>
+  </div>
+
+  <div class="card">
+    <label for="rt2">Se eu não confirmar, tocar de novo a cada</label>
+    <select id="rt2"><option value="1">1 minuto</option><option value="2">2 minutos</option><option value="5">5 minutos</option><option value="10">10 minutos</option><option value="15">15 minutos</option></select>
+    <button class="btn sec" id="test2" type="button">Testar alarme em 1 minuto</button>
+    <p class="mut" id="tmsg2">No teste, deslize a notificação para parar o som.</p>
+  </div>
+</section>
+
+<section id="kids" class="hid">
+  <div class="card">
+    <p class="mut" style="text-align:left;margin:0 0 8px">Cadastre seus parentes pelo nome e escolha o parentesco. Cada um tem os próprios remédios, no modo simples ou avançado.</p>
+    <label for="kName">Nome</label>
+    <input id="kName" type="text" maxlength="30" placeholder="Ex.: Maria">
+    <label for="kRel">Parentesco</label>
+    <select id="kRel"></select>
+    <button class="btn" id="kAdd" type="button">+ Adicionar parente</button>
+    <p class="mut" id="kMsg" style="color:var(--redt)"></p>
+  </div>
+  <div id="kidsList"></div>
 </section>
 
 <section id="rel" class="hid">
   <div class="card">
+    <div id="rpWrap" hidden><label for="rp">Pessoa</label><select id="rp"></select></div>
     <div class="row"><div style="flex:1"><label for="d1">De</label><input type="date" id="d1"></div><div style="flex:1"><label for="d2">Até</label><input type="date" id="d2"></div></div>
     <div class="chips"><button type="button" data-r="7">7 dias</button><button type="button" data-r="30">30 dias</button><button type="button" data-r="m">Este mês</button></div>
     <button type="button" class="btn sec" id="go">📄 Exportar PDF</button>
@@ -75,23 +180,83 @@ footer{margin-top:auto;padding:18px 0 2px;text-align:center;font-size:11px;color
   <div class="card"><div id="sum" class="mut"></div><div class="tbl"><table id="tb"></table></div></div>
 </section>
 
-<footer>Desenvolvido por Toin - 2026</footer>
+<footer><button type="button" class="lnk" id="manLink">Manual de instruções</button><div>Desenvolvido por Toin - 2026</div></footer>
 
-<div id="ov" hidden><h2>💊 Hora do remédio!</h2><p>Você já tomou a medicação?</p>
-  <button class="btn ok" id="yes">Sim, tomei ✅</button>
+<div id="man" hidden><div class="manw">
+<div class="manbar"><h2>Manual de instruções</h2><button class="mini" id="manX" type="button">Fechar</button></div>
+
+<details open><summary>1. Para que serve o app</summary>
+<p>O <b>Lembra Remédio</b> toca um alarme na hora do remédio e pergunta se você já tomou. Se você não confirmar, ele insiste até você confirmar. Tudo fica salvo só neste celular, sem internet.</p>
+<p>Ele tem dois modos: <b>Simples</b> (um remédio, uma vez ao dia) e <b>Avançado</b> (vários remédios, vários horários, quantidade e período). Você também pode cadastrar <b>parentes</b>, cada um com os próprios remédios.</p></details>
+
+<details><summary>2. Primeiros passos: liberar as permissões</summary>
+<p>Para o alarme tocar na hora certa e abrir sozinho, o Android pede algumas permissões. Se faltar alguma, aparecem botões de permissão no topo da aba <b>Hoje</b>. Toque em cada um e ative a opção para o app:</p>
+<ul><li><b>Notificações</b>: sem ela o alarme não aparece.</li><li><b>Alarmes e lembretes</b>: permite tocar no minuto exato.</li><li><b>Alarme em tela cheia</b>: o app abre sozinho com a tela bloqueada.</li><li><b>Exibir sobre outros apps</b>: o app abre sozinho mesmo se você estiver usando outro aplicativo.</li></ul>
+<p>Depois, nas configurações de <b>Bateria</b> do celular, deixe este app como <b>Sem restrições</b> (em Xiaomi, Samsung e outras marcas o sistema pode atrasar alarmes de apps com economia de bateria).</p>
+<p>Para conferir, vá em <b>Remédios</b> e toque em <b>Testar alarme em 1 minuto</b>. Bloqueie a tela e espere. No teste, deslize a notificação para parar o som.</p></details>
+
+<details><summary>3. Modo simples (uma vez ao dia)</summary>
+<ol><li>Abra a aba <b>Remédios</b> e escolha <b>Simples (1× ao dia)</b>.</li><li>Escolha o horário: um <b>horário fixo</b> ou <b>antes/depois de uma refeição</b>.</li><li>Toque em <b>Salvar horário</b>.</li></ol>
+<p>Na aba <b>Hoje</b> você vê o horário e se já confirmou. O botão <b>Já tomei agora</b> registra a dose, e <b>Desfazer confirmação de hoje</b> volta atrás.</p></details>
+
+<details><summary>4. Modo avançado (vários remédios)</summary>
+<ol><li>Na aba <b>Remédios</b>, escolha <b>Avançado</b> e toque em <b>+ Adicionar medicação</b>.</li><li><b>Nome</b> do medicamento.</li><li><b>Unidade e quantidade</b>: comprimido ou cápsula (¼, ½, ¾, 1, 1½, 2, 2½, 3 ou 4) e ml ou gotas (qualquer número, como 7,5 ml).</li><li><b>Vezes ao dia</b>: de 1 a 6. Os horários se distribuem a partir do primeiro e você pode ajustar cada um.</li><li><b>Início e fim</b> do tratamento, ou marque <b>Uso contínuo</b> se não houver data final.</li><li>Toque em <b>Salvar medicação</b>.</li></ol>
+<p>Cada medicação tem os botões <b>Editar</b> e <b>Excluir</b>. Ao excluir, o histórico continua no relatório. Horários que já passaram no dia do cadastro não contam como esquecidos.</p></details>
+
+<details><summary>5. Tomar antes ou depois das refeições</summary>
+<p>Em <b>Quando tomar</b>, em vez de um horário fixo, escolha <b>Antes</b> ou <b>Depois</b> do <b>café da manhã</b>, do <b>almoço</b> ou do <b>jantar</b> (o jantar serve para qualquer outra refeição).</p>
+<p>Na aba <b>Remédios</b>, no cartão <b>Horários das refeições</b>, informe a hora de cada refeição e quanto tempo é "antes" e "depois" (15, 30, 45 minutos ou 1 hora). Se você mudar esses horários, os alarmes se ajustam sozinhos.</p></details>
+
+<details><summary>6. Parentes</summary>
+<ol><li>Abra a aba <b>Parentes</b>, digite o <b>nome</b>, escolha o <b>parentesco</b> (mãe, pai, cônjuge, filho(a), avó, avô, tio(a), irmão(ã) ou outro) e toque em <b>+ Adicionar parente</b>.</li><li>Toque em <b>Remédios</b> no cartão do parente, ou escolha o nome na aba <b>Remédios</b>, para cadastrar os remédios dele no modo simples ou avançado.</li></ol>
+<p>Cada parente aparece num cartão na aba <b>Hoje</b>, e o alarme mostra o nome, por exemplo "Maria: Amoxicilina". Você pode <b>Renomear</b>, mudar o parentesco ou <b>Excluir</b> (o histórico fica no relatório).</p></details>
+
+<details><summary>7. Como funciona o alarme</summary>
+<ul><li>No horário, o alarme toca com o som de despertador do celular e abre o app com a lista de doses (se a permissão de tela cheia estiver liberada).</li><li><b>Tomei</b> confirma uma dose, <b>Tomei todas</b> confirma todas, e <b>Não tomei</b> silencia o som por enquanto.</li><li>A notificação também tem os botões <b>Sim, tomei</b> e <b>Não tomei</b>.</li><li>Se você não confirmar, o alarme toca de novo depois de 1, 2, 5, 10 ou 15 minutos (escolha em <b>Remédios</b>, em <b>Se eu não confirmar, tocar de novo a cada</b>).</li><li>Ele insiste por cerca de 1h30 depois do horário. Depois disso, a dose fica como <b>Pendente</b> na aba <b>Hoje</b>, onde você pode tocar em <b>Marcar tomado</b>.</li><li>Funciona com o app fechado, com a tela bloqueada e depois de reiniciar o celular.</li></ul></details>
+
+<details><summary>8. Relatório e PDF</summary>
+<ol><li>Abra a aba <b>Relatório</b>.</li><li>Escolha o período em <b>De</b> e <b>Até</b>, ou toque em <b>7 dias</b>, <b>30 dias</b> ou <b>Este mês</b>.</li><li>Se houver mais de uma pessoa, escolha <b>Pessoa</b> para filtrar.</li></ol>
+<p>A tabela mostra a data, o remédio, o horário previsto e se você tomou (com a hora) ou não confirmou.</p>
+<p>Toque em <b>Exportar PDF</b>. Na tela de impressão do Android, escolha <b>Salvar como PDF</b> e depois salve ou compartilhe o arquivo.</p></details>
+
+<details><summary>9. Tema claro e escuro</summary>
+<p>O botão no canto superior direito alterna entre <b>Claro</b> e <b>Escuro</b>. O app lembra a sua escolha.</p></details>
+
+<details><summary>10. Problemas comuns</summary>
+<ul><li><b>O alarme não tocou:</b> confira as permissões da aba <b>Hoje</b>, a economia de bateria do app e se o celular não está no modo Não perturbe.</li><li><b>O som está baixo:</b> o alarme toca no volume de <b>alarme</b> do celular, que é separado do volume de toque e de mídia.</li><li><b>Trocar o som:</b> o app usa o som de alarme padrão do Android. Para mudar, altere o toque padrão de alarme nas configurações do celular.</li><li><b>O app não abre sozinho com o celular em uso:</b> libere <b>Exibir sobre outros apps</b>. Em versões novas do Android o sistema pode limitar isso, e nesse caso o alarme aparece como notificação grande com som.</li><li><b>A exportação em PDF não abre:</b> a mensagem logo abaixo do botão explica o motivo.</li><li><b>Dados:</b> tudo fica salvo só neste celular. Se desinstalar o app, o histórico é apagado, então exporte o PDF antes.</li></ul></details>
+
+<p class="manaviso">O Lembra Remédio é um lembrete e não substitui a orientação de médicos ou farmacêuticos. Confira sempre as doses e os horários com o profissional de saúde.</p>
+<button class="btn" id="manX2" type="button">Fechar o manual</button>
+<p class="manaviso" style="text-align:center;margin-top:12px">Desenvolvido por Toin - 2026</p>
+</div></div>
+
+<div id="ov" hidden><h2>💊 Hora do remédio!</h2><p id="ovtxt">Confirme as doses:</p><div id="ovlist"></div>
+  <button class="btn ok" id="yes">Tomei todas ✅</button>
   <button class="btn no" id="nao">Não tomei ❌</button></div>
 
 <script>
 const $=s=>document.querySelector(s);
-let S={time:"08:00",retry:5,log:[],snoozeUntil:0};
-try{Object.assign(S,JSON.parse(localStorage.getItem("med")||"{}"))}catch(e){}
+let S={retry:5,snoozeUntil:0,meals:{cafe:"07:00",almoco:"12:00",jantar:"19:00"},mealOff:30,
+  people:[{id:"me",name:"Eu",mode:"simple",time:"08:00",meds:[]}],cur:"me",dlog:[]};
+try{
+  const raw=JSON.parse(localStorage.getItem("med")||"{}");
+  if(raw&&!raw.people&&(raw.time||raw.meds||raw.log||raw.mode||raw.dlog)){   /* migra versões antigas */
+    const p={id:"me",name:"Eu",mode:raw.mode||"simple",time:raw.time||"08:00",meds:raw.meds||[]};
+    raw.people=[p];raw.dlog=raw.dlog||[];
+    (raw.log||[]).forEach(l=>raw.dlog.push({i:"s_me@"+l.d+"@"+p.time,t:l.t,s:l.s,n:"Remédio",d:""}));
+    delete raw.log;delete raw.time;delete raw.meds;delete raw.mode;
+  }
+  Object.assign(S,raw);
+  S.people.forEach(p=>{if(p.id!=="me"&&!p.rel)p.rel="Filho(a)"});
+}catch(e){}
 const save=()=>{try{localStorage.setItem("med",JSON.stringify(S))}catch(e){}};
 const pad=n=>String(n).padStart(2,"0");
 const dstr=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const today=()=>dstr(new Date());
 const hm=()=>{const d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes())};
-const taken=k=>S.log.find(l=>l.d===(k||today())&&l.s==="sim");
-const native=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+const fmt=k=>k.split("-").reverse().join("/");
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
 function applyTheme(){
   const t=S.theme||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
   document.documentElement.dataset.theme=t;
@@ -102,14 +267,112 @@ function applyTheme(){
 }
 $("#theme").onclick=()=>{S.theme=document.documentElement.dataset.theme==="dark"?"light":"dark";save();applyTheme()};
 applyTheme();
+const manOpen=()=>{$("#man").hidden=false;$("#man").scrollTop=0;S.manSeen=true;save();$("#manHint").hidden=true};
+$("#helpBtn").onclick=$("#manLink").onclick=$("#manGo").onclick=manOpen;
+$("#manX").onclick=$("#manX2").onclick=()=>{$("#man").hidden=true};
+$("#manNo").onclick=()=>{S.manSeen=true;save();$("#manHint").hidden=true};
+$("#manHint").hidden=!!S.manSeen;
+
+const native=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 const AL=native&&Capacitor.Plugins?Capacitor.Plugins.Alarme:null;
 const reps=()=>Math.min(60,Math.round(90/S.retry));
+const P=()=>S.people.find(p=>p.id===S.cur)||S.people[0];
+const pName=p=>p?(p.id==="me"?"Eu":p.name):"";
+const RELS=["Mãe","Pai","Cônjuge","Filho(a)","Avó","Avô","Tio(a)","Irmão(ã)","Outro"];
+const pLabel=p=>!p?"":(p.id==="me"?"Eu":p.name+(p.rel?" ("+p.rel.toLowerCase()+")":""));
+const relOpts=sel=>RELS.map(r=>'<option value="'+esc(r)+'"'+(r===sel?" selected":"")+'>'+esc(r)+'</option>').join("");
 
-async function cfg(){if(!AL)return;try{const [h,m]=S.time.split(":").map(Number);await AL.configure({h,m,retry:S.retry,reps:reps()})}catch(e){}}
+/* ---------- horários: fixo ou antes/depois de refeição ---------- */
+const MEALS=[["cafe","café da manhã"],["almoco","almoço"],["jantar","jantar"]];
+const OPTS=[["fixo","Horário fixo"],["cafe-antes","Antes do café da manhã"],["cafe-depois","Depois do café da manhã"],["almoco-antes","Antes do almoço"],["almoco-depois","Depois do almoço"],["jantar-antes","Antes do jantar"],["jantar-depois","Depois do jantar"]];
+const FIXED=/^\d\d:\d\d$/;
+function resolveSpec(sp){
+  if(FIXED.test(sp))return sp;
+  const [ev,rel]=sp.split("-"),b=(S.meals[ev]||"12:00").split(":").map(Number);
+  let x=b[0]*60+b[1]+(rel==="antes"?-1:1)*S.mealOff;x=((x%1440)+1440)%1440;
+  return pad(Math.floor(x/60))+":"+pad(x%60);
+}
+function specLabel(sp){
+  if(FIXED.test(sp))return sp;
+  const [ev,rel]=sp.split("-"),nm=(MEALS.find(m=>m[0]===ev)||[0,ev])[1];
+  return (rel==="antes"?"antes do ":"depois do ")+nm+" ("+resolveSpec(sp)+")";
+}
+function trow(spec){
+  const fixed=FIXED.test(spec),sel=fixed?"fixo":spec;
+  return '<div class="trow"><select class="ts">'+OPTS.map(o=>'<option value="'+o[0]+'"'+(o[0]===sel?" selected":"")+'>'+o[1]+'</option>').join("")+'</select><input type="time" class="mt" value="'+(fixed?spec:resolveSpec(spec))+'"'+(fixed?"":" hidden")+'><span class="sm hh"'+(fixed?" hidden":"")+'>'+(fixed?"":"≈ "+resolveSpec(spec))+'</span></div>';
+}
+function bindRows(box){
+  box.querySelectorAll(".trow").forEach(r=>{
+    const sel=r.querySelector(".ts"),inp=r.querySelector(".mt"),hh=r.querySelector(".hh");
+    sel.onchange=()=>{const f=sel.value==="fixo";inp.hidden=!f;hh.hidden=f;if(!f)hh.textContent="≈ "+resolveSpec(sel.value)};
+  });
+}
+const readRows=box=>[...box.querySelectorAll(".trow")].map(r=>{const v=r.querySelector(".ts").value;return v==="fixo"?r.querySelector(".mt").value:v}).filter(Boolean);
+
+/* ---------- doses ---------- */
+const FR={0.25:"¼",0.5:"½",0.75:"¾"};
+function amtStr(n){
+  const w=Math.floor(n+1e-9),f=Math.round((n-w)*100)/100;
+  if(f===0)return String(w);
+  if(FR[f])return (w?String(w):"")+FR[f];
+  return String(n).replace(".",",");
+}
+function doseText(m){
+  if(m.simple)return "";
+  const n=+m.amt,a=amtStr(n),dec=String(n).replace(".",",");
+  if(m.unit==="ml")return dec+" ml";
+  if(m.unit==="gotas")return dec+" "+(n===1?"gota":"gotas");
+  return a+" "+m.unit+(n>1?"s":"");
+}
+const medsOf=p=>p.mode==="adv"?p.meds:[{id:"s_"+p.id,n:"Remédio",unit:"",amt:0,times:[p.time],start:p.cat?dstr(new Date(p.cat)):"",end:"",cat:p.cat||0,simple:true}];
+const allMeds=()=>S.people.flatMap(p=>medsOf(p).map(m=>({m,p})));
+const slotTs=(k,t)=>new Date(k+"T"+t+":00").getTime();
+function slotsOn(k){
+  const out=[];
+  S.people.forEach(p=>medsOf(p).forEach(m=>{
+    if(m.start&&k<m.start)return;
+    if(m.end&&k>m.end)return;
+    [...new Set(m.times.map(resolveSpec))].forEach(t=>{
+      const ts=slotTs(k,t);
+      if(m.cat&&m.start>=dstr(new Date(m.cat))&&ts<m.cat)return;   /* horários anteriores ao cadastro não contam */
+      out.push({id:m.id+"@"+k+"@"+t,k,t,m,p,ts});
+    });
+  }));
+  return out.sort((a,b)=>a.ts-b.ts);
+}
+const lbl=s=>s.p.id==="me"?s.m.n:s.p.name+": "+s.m.n;
+const simOf=id=>S.dlog.find(l=>l.i===id&&l.s==="sim");
+const naoOf=id=>S.dlog.filter(l=>l.i===id&&l.s==="nao").length;
+function activeSlots(){
+  const y=new Date();y.setDate(y.getDate()-1);
+  const now=Date.now(),win=reps()*S.retry*60000;
+  return slotsOn(dstr(y)).concat(slotsOn(today())).filter(s=>s.ts<=now+2000&&now<s.ts+win&&!simOf(s.id));
+}
+function personOfMid(mid){
+  if(mid.startsWith("s_")){const p=S.people.find(x=>x.id===mid.slice(2));return p?p.id:""}
+  const p=S.people.find(x=>x.meds.some(m=>m.id===mid));return p?p.id:"";
+}
+
+/* ---------- nativo ---------- */
+async function cfg(){
+  if(!AL)return;
+  try{
+    const meds=[];
+    S.people.forEach(p=>medsOf(p).forEach(m=>meds.push({id:m.id,n:p.id==="me"?m.n:p.name+": "+m.n,d:doseText(m),times:[...new Set(m.times.map(resolveSpec))].sort(),start:m.start||"",end:m.end||""})));
+    await AL.configureAdv({meds,retry:S.retry,reps:reps()});
+  }catch(e){}
+}
 async function sync(){
   if(!AL)return;
-  try{const r=await AL.drain();(r.lines||"").split("\n").filter(Boolean).forEach(l=>{const [d,t,s]=l.split(",");S.log.push({d,t,s})});save()}catch(e){}
-  render();report();
+  try{
+    const r=await AL.drain();
+    (r.lines||"").split("\n").filter(Boolean).forEach(l=>{
+      const p=l.split(",");
+      if(p[0]==="A")S.dlog.push({i:p[1],t:p[2],s:p[3],n:p[4]||"",d:p[5]||""});
+    });
+    save();
+  }catch(e){}
+  renderAll();
 }
 async function perms(){
   const box=$("#perm");if(!AL){$("#ban").hidden=false;box.hidden=true;return}
@@ -124,64 +387,239 @@ async function perms(){
     box.querySelectorAll("button").forEach(b=>b.onclick=async()=>{await AL.openSetting({which:b.dataset.w})});
   }catch(e){}
 }
-async function confirmDose(ok){
-  if(AL){try{await AL.answer({ok})}catch(e){}await sync()}
-  else{S.log.push({d:today(),t:hm(),s:ok?"sim":"nao"})}
+
+/* ---------- confirmações ---------- */
+async function answerAdv(ids,ok){
+  if(!ids.length)return;
+  if(AL){try{await AL.answerAdv({ids,ok})}catch(e){}await sync()}
+  else{
+    ids.forEach(id=>{
+      const f=allMeds().find(x=>x.m.id===id.split("@")[0]);
+      S.dlog.push({i:id,t:hm(),s:ok?"sim":"nao",n:f?(f.p.id==="me"?f.m.n:f.p.name+": "+f.m.n):"",d:f?doseText(f.m):""});
+    });
+  }
   S.snoozeUntil=ok?0:Date.now()+S.retry*60000-45000;
-  save();$("#ov").hidden=true;render();report();
+  save();renderAll();check();
+}
+async function undoIds(ids){
+  S.dlog=S.dlog.filter(l=>!ids.includes(l.i));S.snoozeUntil=Date.now()+S.retry*60000-45000;save();
+  if(AL){try{await AL.undoAdv({ids})}catch(e){}}
+  renderAll();check();
+}
+function renderOv(act){
+  $("#ovlist").innerHTML=act.map(s=>'<div class="dose"><div><div class="nm">'+esc(lbl(s))+'</div><div class="sub">'+esc([doseText(s.m),s.t].filter(Boolean).join(" · "))+'</div></div><button class="mini" data-id="'+s.id+'">Tomei</button></div>').join("");
+  $("#ovlist").querySelectorAll("button").forEach(b=>b.onclick=()=>answerAdv([b.dataset.id],true));
 }
 function check(){
-  if(taken()||hm()<S.time||Date.now()<S.snoozeUntil)return;
-  $("#ov").hidden=false;
+  const act=activeSlots();
+  if(!act.length||Date.now()<S.snoozeUntil){$("#ov").hidden=true;return}
+  renderOv(act);$("#ov").hidden=false;
 }
-$("#yes").onclick=()=>confirmDose(true);
-$("#nao").onclick=()=>confirmDose(false);
-$("#manual").onclick=()=>confirmDose(true);
-$("#undo").onclick=async()=>{S.log=S.log.filter(l=>l.d!==today());S.snoozeUntil=0;save();if(AL){try{await AL.undoToday()}catch(e){}}render();report();check()};
-$("#saveT").onclick=async()=>{S.time=$("#tm").value||"08:00";S.retry=+$("#rt").value;S.snoozeUntil=0;save();render();await cfg();show("hoje")};
-$("#test").onclick=async()=>{
-  if(!AL){$("#tmsg").textContent="O teste só funciona no APK instalado.";return}
-  try{await AL.test();$("#tmsg").textContent="Teste agendado para daqui a 1 minuto. Pode bloquear a tela ou fechar o app."}catch(e){$("#tmsg").textContent="Não foi possível agendar o teste."}
+$("#yes").onclick=()=>answerAdv(activeSlots().map(s=>s.id),true);
+$("#nao").onclick=()=>answerAdv(activeSlots().map(s=>s.id),false);
+const meSlot=()=>slotsOn(today()).find(s=>s.p.id==="me"&&s.m.simple);
+$("#manual").onclick=()=>{const s=meSlot();if(s)answerAdv([s.id],true)};
+$("#undo").onclick=()=>{const s=meSlot();if(s)undoIds([s.id])};
+$("#rt2").onchange=async()=>{S.retry=+$("#rt2").value;save();renderAll();await cfg()};
+$("#test2").onclick=async()=>{
+  const el=$("#tmsg2");
+  if(!AL){el.textContent="O teste só funciona no APK instalado.";return}
+  try{await AL.test();el.textContent="Teste agendado para daqui a 1 minuto. Pode bloquear a tela ou fechar o app."}catch(e){el.textContent="Não foi possível agendar o teste."}
 };
 
-function render(){
-  $("#hTxt").textContent=S.time;$("#tm").value=S.time;$("#rt").value=S.retry;
-  const t=taken();
-  $("#undo").hidden=!t;
-  $("#stat").innerHTML=t?'<span class="s-sim">Tomou hoje às '+t.t+' ✅</span>':(hm()>=S.time?'<span class="s-nao">Ainda não confirmado</span>':'<span class="mut">Aguardando o horário</span>');
+/* ---------- tela: Hoje ---------- */
+function doseRows(list){
+  const now=hm();
+  return list.map(s=>{
+    const sim=simOf(s.id),dt=doseText(s.m);
+    const st=sim?'<span class="s-sim">Tomou às '+sim.t+'</span>':(s.k===today()&&s.t>now?'<span class="sm">Aguardando</span>':'<span class="s-nao">Pendente</span>');
+    return '<div class="dose"><div><div class="nm">'+s.t+' · '+esc(s.m.n)+'</div><div class="sub">'+(dt?esc(dt)+' · ':'')+st+'</div></div>'+(sim?'':'<button class="mini" data-id="'+s.id+'">Marcar tomado</button>')+'</div>';
+  }).join("");
 }
-function show(id){
-  ["hoje","hora","rel"].forEach(x=>$("#"+x).classList.toggle("hid",x!==id));
-  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===id));
+function bindDose(box){box.querySelectorAll("button[data-id]").forEach(b=>b.onclick=()=>answerAdv([b.dataset.id],true))}
+function renderHoje(){
+  const all=slotsOn(today()),me=S.people.find(p=>p.id==="me");
+  $("#hojeS").hidden=me.mode!=="simple";$("#hojeA").hidden=me.mode==="simple";
+  if(me.mode==="simple"){
+    const s=meSlot(),sim=s&&simOf(s.id);
+    $("#hTxt").textContent=specLabel(me.time);
+    $("#undo").hidden=!sim;
+    $("#stat").innerHTML=!s?'<span class="mut">Sem dose hoje</span>':sim?'<span class="s-sim">Tomou hoje às '+sim.t+' ✅</span>':(hm()>=s.t?'<span class="s-nao">Ainda não confirmado</span>':'<span class="mut">Aguardando o horário</span>');
+  }else{
+    const mine=all.filter(s=>s.p.id==="me");
+    $("#dosesHoje").innerHTML=mine.length?doseRows(mine):'<p class="mut">Nenhuma dose para hoje. Cadastre medicações na aba Remédios.</p>';
+    bindDose($("#dosesHoje"));
+  }
+  $("#hojeK").innerHTML=S.people.filter(p=>p.id!=="me").map(p=>{
+    const mine=all.filter(s=>s.p.id===p.id);
+    return '<div class="card"><div class="mut" style="margin-bottom:6px"><b>'+esc(p.name)+'</b>'+(p.rel?" ("+esc(p.rel.toLowerCase())+")":"")+' · doses de hoje</div>'+(mine.length?doseRows(mine):'<p class="mut">Nenhuma dose hoje.</p>')+'</div>';
+  }).join("");
+  bindDose($("#hojeK"));
+}
+
+/* ---------- tela: Remédios ---------- */
+const periodText=m=>m.end?"de "+fmt(m.start)+" até "+fmt(m.end):"a partir de "+fmt(m.start)+" (uso contínuo)";
+let editId=null;
+function renderMeds(){
+  const p=P();
+  $("#whoChips").innerHTML=S.people.map(x=>'<button type="button" data-p="'+x.id+'" class="'+(x.id===p.id?"on":"")+'">'+esc(pName(x))+'</button>').join("");
+  $("#whoChips").querySelectorAll("button").forEach(b=>b.onclick=()=>{S.cur=b.dataset.p;save();closeForm();renderAll()});
+  document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("on",b.dataset.m===p.mode));
+  $("#simpleBox").hidden=p.mode!=="simple";$("#advBox").hidden=p.mode!=="adv";
+  const key=p.id+"|"+p.time+"|"+JSON.stringify(S.meals)+S.mealOff;
+  if($("#simpleSpec").dataset.k!==key){$("#simpleSpec").innerHTML=trow(p.time);bindRows($("#simpleSpec"));$("#simpleSpec").dataset.k=key}
+  $("#medList").innerHTML=p.meds.length?p.meds.map(m=>'<div class="med"><div class="nm" style="font-weight:600">'+esc(m.n)+' · '+esc(doseText(m))+'</div><div class="sub">'+m.times.length+'× ao dia: '+esc(m.times.map(specLabel).join(" · "))+'</div><div class="sub">'+periodText(m)+'</div><div class="acts"><button class="mini" data-e="'+m.id+'">Editar</button><button class="mini red" data-x="'+m.id+'">Excluir</button></div></div>').join(""):'<p class="mut">Nenhuma medicação cadastrada'+(p.id==="me"?"":" para "+esc(p.name))+'.</p>';
+  $("#medList").querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>openForm(b.dataset.e));
+  $("#medList").querySelectorAll("[data-x]").forEach(b=>b.onclick=async()=>{
+    const m=p.meds.find(x=>x.id===b.dataset.x);
+    if(m&&confirm("Excluir "+m.n+"? O histórico fica no relatório.")){p.meds=p.meds.filter(x=>x.id!==m.id);save();renderAll();await cfg()}
+  });
+  $("#rt2").value=S.retry;
+  if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#meals"))return;
+  $("#mlCafe").value=S.meals.cafe;$("#mlAlm").value=S.meals.almoco;$("#mlJan").value=S.meals.jantar;$("#mlOff").value=String(S.mealOff);
+}
+document.querySelectorAll("#modeSeg button").forEach(b=>b.onclick=async()=>{
+  const p=P();if(p.mode===b.dataset.m)return;
+  p.mode=b.dataset.m;S.snoozeUntil=0;save();closeForm();renderAll();await cfg();check();
+});
+$("#saveT").onclick=async()=>{
+  const p=P(),v=readRows($("#simpleSpec"))[0]||"08:00";
+  p.time=v;S.snoozeUntil=0;save();renderAll();await cfg();check();show("hoje");
+};
+$("#mlSave").onclick=async()=>{
+  S.meals={cafe:$("#mlCafe").value||"07:00",almoco:$("#mlAlm").value||"12:00",jantar:$("#mlJan").value||"19:00"};
+  S.mealOff=+$("#mlOff").value||30;S.snoozeUntil=0;save();renderAll();await cfg();check();
+};
+
+/* ---------- formulário de medicação ---------- */
+function genTimes(n,first){
+  const b=resolveSpec(first).split(":").map(Number),base=b[0]*60+b[1],out=[first];
+  for(let i=1;i<n;i++){const x=(base+Math.round(i*1440/n))%1440;out.push(pad(Math.floor(x/60))+":"+pad(x%60))}
+  return out;
+}
+function setTimes(list){$("#mTimes").innerHTML=list.map(trow).join("");bindRows($("#mTimes"))}
+function unitUI(){
+  const u=$("#mU").value,frac=(u==="comprimido"||u==="cápsula");
+  $("#mAS").hidden=!frac;$("#mAN").hidden=frac;
+  $("#mALbl").textContent=frac?"Quantidade":"Quantidade ("+(u==="ml"?"ml":"gotas")+")";
+}
+function setAmtUI(m){
+  if(m.unit==="comprimido"||m.unit==="cápsula"){const ok=[...$("#mAS").options].some(o=>+o.value===+m.amt);$("#mAS").value=ok?String(m.amt):"1"}
+  else $("#mAN").value=m.amt;
+}
+function openForm(id){
+  editId=id||null;
+  const m=id?P().meds.find(x=>x.id===id):{n:"",unit:"comprimido",amt:1,times:["08:00"],start:today(),end:""};
+  $("#mN").value=m.n;$("#mU").value=m.unit;unitUI();setAmtUI(m);
+  $("#mC").value=String(m.times.length);setTimes(m.times);
+  $("#mS").value=m.start||today();$("#mE").value=m.end||"";
+  $("#mK").checked=!m.end;$("#mE").disabled=!m.end;
+  $("#mMsg").textContent="";
+  $("#medForm").hidden=false;$("#addMed").hidden=true;
+  $("#medForm").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function closeForm(){$("#medForm").hidden=true;$("#addMed").hidden=false;editId=null}
+$("#addMed").onclick=()=>openForm(null);
+$("#mCancel").onclick=closeForm;
+$("#mU").onchange=()=>{unitUI();if($("#mU").value==="gotas"&&!+$("#mAN").value)$("#mAN").value=10};
+$("#mC").onchange=()=>{const first=readRows($("#mTimes"))[0]||"08:00";setTimes(genTimes(+$("#mC").value,first))};
+$("#mK").onchange=()=>{$("#mE").disabled=$("#mK").checked;if($("#mK").checked)$("#mE").value=""};
+$("#mSave").onclick=async()=>{
+  const msg=t=>{$("#mMsg").textContent=t};
+  const p=P(),n=$("#mN").value.trim(),unit=$("#mU").value,frac=(unit==="comprimido"||unit==="cápsula");
+  const amt=frac?+$("#mAS").value:+$("#mAN").value;
+  const times=[...new Set(readRows($("#mTimes")))].sort((a,b)=>resolveSpec(a)<resolveSpec(b)?-1:1);
+  const start=$("#mS").value||today(),cont=$("#mK").checked,end=cont?"":$("#mE").value;
+  if(!n)return msg("Digite o nome do medicamento.");
+  if(!(amt>0))return msg("Informe a quantidade.");
+  if(!times.length)return msg("Informe os horários.");
+  if(!cont&&!end)return msg("Informe a data final ou marque uso contínuo.");
+  if(end&&end<start)return msg("A data final não pode ser antes do início.");
+  const old=editId?p.meds.find(x=>x.id===editId):null;
+  const m={id:editId||("m"+Date.now()),n,unit,amt,times,start,end,cat:old?(old.cat||0):Date.now()};
+  if(editId)p.meds=p.meds.map(x=>x.id===editId?m:x);else p.meds.push(m);
+  S.snoozeUntil=0;save();closeForm();renderAll();await cfg();check();
+};
+
+/* ---------- tela: Filhos ---------- */
+function renderKids(){
+  const kids=S.people.filter(p=>p.id!=="me");
+  $("#kidsList").innerHTML=kids.length?kids.map(p=>'<div class="card"><div class="nm" style="font-weight:600;font-size:17px">'+esc(p.name)+'</div><label style="margin:6px 0 2px">Parentesco</label><select class="relsel" data-q="'+p.id+'">'+relOpts(p.rel||"Filho(a)")+'</select><div class="sub" style="margin-top:8px">'+(p.mode==="adv"?"Avançado · "+p.meds.length+" medicação(ões)":"Simples · 1× ao dia, "+esc(specLabel(p.time)))+'</div><div class="acts"><button class="mini" data-o="'+p.id+'">Remédios</button><button class="mini" data-r="'+p.id+'">Renomear</button><button class="mini red" data-x="'+p.id+'">Excluir</button></div></div>').join(""):'<div class="card"><p class="mut">Nenhum parente cadastrado.</p></div>';
+  $("#kidsList").querySelectorAll(".relsel").forEach(sel=>sel.onchange=()=>{const p=S.people.find(x=>x.id===sel.dataset.q);if(p){p.rel=sel.value;save();renderAll()}});
+  $("#kidsList").querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{S.cur=b.dataset.o;save();closeForm();renderAll();show("meds")});
+  $("#kidsList").querySelectorAll("[data-r]").forEach(b=>b.onclick=async()=>{
+    const p=S.people.find(x=>x.id===b.dataset.r),n=(prompt("Novo nome:",p.name)||"").trim();
+    if(n){p.name=n.slice(0,30);save();renderAll();await cfg()}
+  });
+  $("#kidsList").querySelectorAll("[data-x]").forEach(b=>b.onclick=async()=>{
+    const p=S.people.find(x=>x.id===b.dataset.x);
+    if(p&&confirm("Excluir "+p.name+" e os remédios cadastrados? O histórico fica no relatório.")){
+      S.people=S.people.filter(x=>x.id!==p.id);if(S.cur===p.id)S.cur="me";save();renderAll();await cfg();check();
+    }
+  });
+}
+$("#kAdd").onclick=async()=>{
+  const n=$("#kName").value.trim();
+  if(!n){$("#kMsg").textContent="Digite o nome.";return}
+  if(S.people.some(p=>p.name.toLowerCase()===n.toLowerCase())){$("#kMsg").textContent="Já existe alguém com esse nome.";return}
+  $("#kMsg").textContent="";
+  S.people.push({id:"p"+Date.now(),name:n,rel:$("#kRel").value,mode:"simple",time:"08:00",meds:[],cat:Date.now()});
+  $("#kName").value="";save();renderAll();await cfg();
+};
+
+/* ---------- navegação ---------- */
+function renderAll(){renderHoje();renderMeds();renderKids();renderRpSel();report()}
+function show(t){
+  ["hoje","meds","kids","rel"].forEach(x=>$("#"+x).classList.toggle("hid",x!==t));
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
 }
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>show(b.dataset.t));
 
-const fmt=k=>k.split("-").reverse().join("/");
+/* ---------- relatório ---------- */
+function renderRpSel(){
+  const cur=$("#rp").value||"all";
+  $("#rp").innerHTML='<option value="all">Todos</option>'+S.people.map(p=>'<option value="'+p.id+'">'+esc(pLabel(p))+'</option>').join("");
+  $("#rp").value=S.people.some(p=>p.id===cur)?cur:"all";
+  $("#rpWrap").hidden=S.people.length<2;
+}
 function calc(){
   let a=$("#d1").value,b=$("#d2").value;
   if(!a||!b)return null;
   if(a>b){const x=a;a=b;b=x}
-  let d=new Date(a+"T00:00:00"),end=new Date(b+"T00:00:00"),list=[],ok=0;
-  while(d<=end&&list.length<400){
+  const f=$("#rp").value||"all",rows=[];let ok=0;
+  for(let d=new Date(a+"T00:00:00"),end=new Date(b+"T00:00:00");d<=end&&rows.length<2000;d.setDate(d.getDate()+1)){
     const k=dstr(d);if(k>today())break;
-    const sim=S.log.find(l=>l.d===k&&l.s==="sim"),nao=S.log.filter(l=>l.d===k&&l.s==="nao").length;
-    if(sim)ok++;list.push({k,sim,nao});
-    d.setDate(d.getDate()+1);
+    const seen=new Set();
+    slotsOn(k).forEach(s=>{
+      seen.add(s.id);
+      if(f!=="all"&&s.p.id!==f)return;
+      const sim=simOf(s.id);
+      if(!sim&&k===today()&&s.t>hm())return;
+      if(sim)ok++;
+      rows.push({k,t:s.t,p:pLabel(s.p),n:s.m.n,d:doseText(s.m),sim,nao:naoOf(s.id)});
+    });
+    S.dlog.filter(l=>l.s==="sim"&&l.i.split("@")[1]===k&&!seen.has(l.i)).forEach(l=>{
+      const pid=personOfMid(l.i.split("@")[0]);
+      if(f!=="all"&&pid!==f)return;
+      ok++;rows.push({k,t:l.i.split("@")[2]||"",p:pLabel(S.people.find(x=>x.id===pid)),n:l.n||"(removido)",d:l.d||"",sim:l,nao:0});
+    });
   }
-  return {a,b,list,ok};
+  rows.sort((x,y)=>x.k===y.k?(x.t<y.t?-1:x.t>y.t?1:0):(x.k<y.k?-1:1));
+  return {a,b,rows,ok,multi:S.people.length>1,who:f==="all"?"Todos":pLabel(S.people.find(x=>x.id===f))};
 }
 function report(){
   const r=calc();
   if(!r){$("#sum").textContent="Escolha as duas datas.";$("#tb").innerHTML="";return null}
-  const rows=r.list.map(x=>"<tr><td>"+fmt(x.k)+"</td><td class='"+(x.sim?"s-sim":"s-nao")+"'>"+(x.sim?"Tomou":"Não confirmado")+"</td><td>"+(x.sim?x.sim.t:"—")+(x.nao?" <span class='mut'>("+x.nao+"× não)</span>":"")+"</td></tr>").join("");
-  $("#sum").textContent="Tomou em "+r.ok+" de "+r.list.length+" dia(s) no período."+(S.log.length?"":" Nenhuma confirmação registrada ainda.");
-  $("#tb").innerHTML="<tr><th>Data</th><th>Situação</th><th>Hora</th></tr>"+rows;
+  const rows=r.rows.map(x=>"<tr><td>"+fmt(x.k)+"</td>"+(r.multi?"<td>"+esc(x.p)+"</td>":"")+"<td>"+esc(x.n)+(x.d?"<div class='sm'>"+esc(x.d)+"</div>":"")+"</td><td>"+x.t+"</td><td class='"+(x.sim?"s-sim":"s-nao")+"'>"+(x.sim?"Tomou "+x.sim.t:"Não confirmado")+(x.nao?" <span class='sm'>("+x.nao+"× não)</span>":"")+"</td></tr>").join("");
+  $("#sum").textContent="Tomou "+r.ok+" de "+r.rows.length+" dose(s) no período."+(S.dlog.length?"":" Nenhuma confirmação registrada ainda.");
+  $("#tb").innerHTML="<tr><th>Data</th>"+(r.multi?"<th>Pessoa</th>":"")+"<th>Remédio</th><th>Previsto</th><th>Situação</th></tr>"+rows;
   return r;
 }
+const PDFCSS='<style>body{font-family:Arial,sans-serif;color:#111;padding:8px}h1{font-size:20px;margin:0 0 6px}p{margin:3px 0;color:#333;font-size:13px}table{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px}th,td{border:1px solid #bbb;padding:5px 7px;text-align:left}th{background:#eee}.ok{color:#15803d;font-weight:bold}.no{color:#b91c1c;font-weight:bold}</style>';
 function pdfHtml(r){
-  const rows=r.list.map(x=>"<tr><td>"+fmt(x.k)+"</td><td class='"+(x.sim?"ok":"no")+"'>"+(x.sim?"Tomou":"Não confirmado")+"</td><td>"+(x.sim?x.sim.t:"—")+"</td><td>"+(x.nao||0)+"</td></tr>").join("");
+  const rows=r.rows.map(x=>"<tr><td>"+fmt(x.k)+"</td>"+(r.multi?"<td>"+esc(x.p)+"</td>":"")+"<td>"+esc(x.n)+"</td><td>"+esc(x.d)+"</td><td>"+x.t+"</td><td class='"+(x.sim?"ok":"no")+"'>"+(x.sim?"Tomou":"Não confirmado")+"</td><td>"+(x.sim?x.sim.t:"—")+"</td><td>"+(x.nao||0)+"</td></tr>").join("");
   const n=new Date();
-  return '<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;color:#111;padding:8px}h1{font-size:20px;margin:0 0 6px}p{margin:3px 0;color:#333;font-size:13px}table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}th,td{border:1px solid #bbb;padding:6px 8px;text-align:left}th{background:#eee}.ok{color:#15803d;font-weight:bold}.no{color:#b91c1c;font-weight:bold}</style></head><body><h1>Relatório de medicação</h1><p>Período: '+fmt(r.a)+' a '+fmt(r.b)+' · Alarme diário às '+S.time+'</p><p><b>Tomou em '+r.ok+' de '+r.list.length+' dia(s)</b></p><table><tr><th>Data</th><th>Situação</th><th>Hora que tomou</th><th>Respostas "não"</th></tr>'+rows+'</table><p style="margin-top:14px;font-size:11px;color:#666">Gerado em '+fmt(dstr(n))+' às '+hm()+'</p></body></html>';
+  return '<!doctype html><html><head><meta charset="utf-8">'+PDFCSS+'</head><body><h1>Relatório de medicações</h1><p>Período: '+fmt(r.a)+' a '+fmt(r.b)+(r.multi?' · Pessoa: '+esc(r.who):'')+'</p><p><b>Tomou '+r.ok+' de '+r.rows.length+' dose(s)</b></p><table><tr><th>Data</th>'+(r.multi?'<th>Pessoa</th>':'')+'<th>Remédio</th><th>Dose</th><th>Previsto</th><th>Situação</th><th>Hora que tomou</th><th>Respostas "não"</th></tr>'+rows+'</table><p style="margin-top:14px;font-size:11px;color:#666">Gerado em '+fmt(dstr(n))+' às '+hm()+'</p></body></html>';
 }
 async function exportPdf(){
   const pm=$("#pmsg");
@@ -208,10 +646,14 @@ document.querySelectorAll(".chips button").forEach(b=>b.onclick=()=>{
   $("#d1").value=dstr(s0);$("#d2").value=dstr(e);report();
 });
 $("#go").onclick=exportPdf;
+$("#d1").onchange=$("#d2").onchange=$("#rp").onchange=report;
+
+/* ---------- início ---------- */
+$("#kRel").innerHTML=relOpts("Mãe");
 const t0=new Date(),t1=new Date();t1.setDate(t1.getDate()-29);
 $("#d2").value=dstr(t0);$("#d1").value=dstr(t1);
-document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"){await sync();perms();render();check()}});
-setInterval(()=>{render();check()},5000);
-render();report();
+document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"){await sync();perms();check()}});
+setInterval(()=>{renderHoje();check()},5000);
+renderAll();
 (async()=>{await cfg();await sync();await perms();check()})();
 </script></body></html>
